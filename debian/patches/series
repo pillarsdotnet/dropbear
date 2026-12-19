@@ -1,2 +1,3 @@
 mldsa44-ed25519-signatures.patch
+mldsa44-host-key-filename.patch
 raise-connection-delay-in-tests.patch

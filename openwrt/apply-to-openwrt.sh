@@ -33,9 +33,17 @@ set -euo pipefail
 OPENWRT_BUMP=93ddf3c2bff1
 # The revision the live router runs.
 ROUTER_REV=0e66e1c745
-SRC_PATCH="debian/patches/mldsa44-ed25519-signatures.patch"
-# 950, so it lands after every patch OpenWrt ships - its highest is 901.
-DEST_PATCH="package/network/services/dropbear/patches/950-mldsa44-ed25519-signatures.patch"
+# The fork's patches that belong in the OpenWrt recipe, in series order. The
+# third one in debian/patches/series is a test-suite fix and stays behind.
+SRC_PATCHES=(
+    debian/patches/mldsa44-ed25519-signatures.patch
+    debian/patches/mldsa44-host-key-filename.patch
+)
+PATCH_DIR="package/network/services/dropbear/patches"
+# 950 up, so they land after every patch OpenWrt ships - its highest is 901.
+FIRST_NUM=950
+# The first one doubles as the "already applied" sentinel.
+DEST_PATCH="$PATCH_DIR/$FIRST_NUM-$(basename "${SRC_PATCHES[0]}")"
 WANT_VERSION=2026.95
 WANT_HASH=931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36
 # 99 DELIBERATELY. Official 2026.95 is -r2, so `apk upgrade` on the router
@@ -57,7 +65,9 @@ case "${2:-}" in
     *)        die "unknown argument: $2" ;;
 esac
 
-[ -f "$SRC_PATCH" ] || die "run this from the root of the dropbear repository"
+for src in "${SRC_PATCHES[@]}"; do
+    [ -f "$src" ] || die "run this from the root of the dropbear repository ($src is missing)"
+done
 
 if [ -f "$TREE/$DEST_PATCH" ]; then
     echo "already applied: $DEST_PATCH is in the tree"
@@ -132,8 +142,13 @@ grep -q "^PKG_HASH:=$WANT_HASH\$" "$mk" || { undo; die "PKG_HASH is not $WANT_HA
 grep -q '^<<<<<<<\|^>>>>>>>' "$mk" && { undo; die "conflict markers left in the recipe"; }
 printf '  recipe:  %s-r%s, hash checked\n' "$WANT_VERSION" "$WANT_RELEASE"
 
-install -m 0644 "$SRC_PATCH" "$TREE/$DEST_PATCH"
-printf '  staged:  %s\n' "$(basename "$DEST_PATCH")"
+num=$FIRST_NUM
+for src in "${SRC_PATCHES[@]}"; do
+    dest="$num-$(basename "$src")"
+    install -m 0644 "$src" "$TREE/$PATCH_DIR/$dest"
+    printf '  staged:  %s\n' "$dest"
+    num=$((num + 1))
+done
 
 if [ "$CHECK" -eq 1 ]; then
     undo
@@ -144,7 +159,7 @@ fi
 git -C "$TREE" add package/network/services/dropbear
 git -C "$TREE" commit -q \
     -m "dropbear: $WANT_VERSION with ssh-mldsa44-ed25519 (mkj/dropbear#507)" \
-    -m "OpenWrt's own $OPENWRT_BUMP cherry-picked for the version and its patch refresh, PKG_RELEASE forced to $WANT_RELEASE, and the fork's patch added as 950. Drop all of it when upstream merges." \
+    -m "OpenWrt's own $OPENWRT_BUMP cherry-picked for the version and its patch refresh, PKG_RELEASE forced to $WANT_RELEASE, and the fork's two patches added as 950 and 951. Drop all of it when upstream merges." \
     || { undo; die "commit failed; tree reset to ${start_head:0:12}"; }
 
 printf '\napplied as %s. Now build only this package:\n' "$(git -C "$TREE" rev-parse --short HEAD)"

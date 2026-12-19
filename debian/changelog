@@ -1,3 +1,14 @@
+dropbear (2026.95-2) unstable; urgency=medium
+
+  * Name the ML-DSA host key file after its key type. mkj/dropbear#507
+    spells the type mldsa44-ed25519 and the file
+    dropbear_mldsa44_ed25519_host_key, so anything deriving one from the
+    other writes a key the daemon will not read - OpenWrt's init script
+    does exactly that, and the router presented no ML-DSA host key at
+    all. Verifying a client key was never affected.
+
+ -- Robert August Vincent II (Bob) <pillarsdotnet@gmail.com>  Sat, 19 Dec 2026 08:36:38 -0500
+
 dropbear (2026.95-1) unstable; urgency=medium
 
   * New upstream release 2026.95.

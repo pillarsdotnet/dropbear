@@ -39,18 +39,28 @@ at once: it moves the version and it refreshes four of the eight patches
 `OpenWrt` ships. A version bump without that refresh does not build — the
 first attempt here failed on `100-pubkey_path.patch`, which at `r38521` is
 written against 2026.94. So the script cherry-picks that commit rather than
-reproducing its work, forces `PKG_RELEASE`, and adds this fork's patch as
-`950-mldsa44-ed25519-signatures.patch`, after `OpenWrt`'s highest at 901.
+reproducing its work, forces `PKG_RELEASE`, and adds this fork's two patches
+as `950-mldsa44-ed25519-signatures.patch` and
+`951-mldsa44-host-key-filename.patch`, after `OpenWrt`'s highest at 901.
 
-All eight of `OpenWrt`'s patches apply to 2026.95 and this one applies on top
-of the result; `Makefile.in` is the only file both touch. The recipe's
+All eight of `OpenWrt`'s patches apply to 2026.95 and these two apply on top
+of the result; `Makefile.in` is the only file any of them share. The recipe's
 `Makefile` always conflicts, which is expected rather than a fault, so the
 script writes the three values outright and then checks them.
 
-The patch itself is not copied here. It is read from
-`debian/patches/mldsa44-ed25519-signatures.patch`, the same file the Debian
-packaging applies, so one upstream version and one patch serve all three
-targets.
+The patches themselves are not copied here. They are read from
+`debian/patches/`, the same files the Debian packaging applies, so one
+upstream version and one patch series serve all three targets. The third
+entry in `debian/patches/series` is a test-suite fix and deliberately stays
+behind — `OpenWrt` does not run that test suite.
+
+`951-mldsa44-host-key-filename.patch` exists because `OpenWrt`'s init script
+derives each host key's filename from the key type name that `dropbearkey -h`
+prints, and `mkj/dropbear#507` spells the type with a hyphen and the filename
+with underscores. Without the patch the init script writes
+`dropbear_mldsa44-ed25519_host_key`, the daemon looks for
+`dropbear_mldsa44_ed25519_host_key`, and the router presents no `ML-DSA` host
+key at all. Measured on the router on 2026-12-19.
 
 ## Before swapping it on the router
 
