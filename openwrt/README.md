@@ -89,6 +89,32 @@ So a key dropped there is baked into the image and chmodded 0600 — and the
 Baking it in is belt and braces over `keep.d`: the identity then survives a
 flash that loses the overlay entirely, including a recovery-image boot.
 
+### Mode the staged directories 0755, or pubkey login breaks
+
+`prepare_rootfs` copies `files/` with `cp -fpR files/. <rootfs>/`, which
+**carries the build host's directory modes into the image** — including
+`files/` itself, which lands on `/`. A directory created under the usual 002
+umask is 0775, and that is fatal here: `100-pubkey_path.patch` redirects root's
+`authorized_keys` to `/etc/dropbear/authorized_keys` and rewrites
+`checkpubkeyperms()` to call `checkfileperm("/etc/dropbear")`, which rejects a
+group-writable directory. The daemon then refuses every key and answers
+`Permission denied (publickey,password)`.
+
+This happened on 2026-12-19. The flash succeeded, the host keys were correct,
+`ssh` matched the `ed25519` key in `known_hosts` — and no key would
+authenticate, because the image carried `drwxrwxr-x /etc/dropbear`. Recovery
+was `chmod 0755 /etc /etc/dropbear` over the serial console. The tell is that
+pubkey fails while the host key verifies, which looks like an `authorized_keys`
+problem and is not: the file was byte-identical to the router's.
+
+So after staging anything under `files/`:
+
+```sh
+chmod 0755 files files/etc files/etc/dropbear
+chmod 0600 files/etc/dropbear/*
+find files -type d ! -perm 0755    # must print nothing
+```
+
 **The keys themselves are not in this repository and must never be.** They are
 site data. `/files` is in `OpenWrt`'s own `.gitignore`, which is what makes the
 build tree a safe place to put them; this repository is public and is not. The
