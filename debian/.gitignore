@@ -1,0 +1,15 @@
+# Upstream's .gitignore carries a bare "localoptions.h", which git matches at
+# any depth, so it swallows debian/localoptions.h - Ubuntu's build-time feature
+# configuration, which debian/rules installs into the source tree before the
+# build and without which dpkg-buildpackage stops dead.
+#
+# THIS FAILED IN CI AND PASSED LOCALLY, which is the whole reason it needs
+# writing down. A local dpkg-buildpackage reads the working tree, where the
+# file is present; the publish exports "git archive HEAD", where it was not.
+# The error names the file but not the cause: "install: cannot stat
+# 'debian/localoptions.h': No such file or directory".
+#
+# Negated here rather than by editing upstream's .gitignore, because the tree
+# being byte-identical to upstream's tag outside debian/ and .forgejo/ is a
+# property this package checks - see README.source.
+!localoptions.h
