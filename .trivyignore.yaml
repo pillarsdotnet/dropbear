@@ -1,0 +1,63 @@
+# Copyright (c) 2026 Robert August Vincent II <pillarsdotnet@gmail.com>
+# Co-author: Claude Code.
+#
+# Findings in test/requirements.txt, which is upstream's developer test
+# environment and is not an input to anything this repository publishes.
+#
+# WHY THESE ARE IGNORED AND NOT FIXED. Three separate things would have to use
+# these pins for a finding here to reach anyone, and none of them does:
+#
+#  - The package build does not. dpkg-buildpackage needs debhelper, libcrypt,
+#    libtomcrypt, libtommath and libz, and no Python at all. Proved rather
+#    than reasoned: a build on a machine with none of these installed
+#    succeeded.
+#  - No binary package ships the file. debian/*.install name manpages, the
+#    binaries and the initramfs hooks.
+#  - Even autopkgtest does not. debian/tests/control's upstream-tests depends
+#    on python3-asyncssh, python3-psutil and python3-pytest - Ubuntu's own
+#    packages, which Ubuntu's security team maintains - and not on these pins.
+#
+# So the file is read by a developer running upstream's suite in a virtualenv
+# and by nothing else here.
+#
+# THE REAL FIX IS UPSTREAM'S, and it is to bump the pins: every one of these
+# has a fixed version available. Carrying that bump here was considered and
+# rejected, because the tree being byte-identical to upstream's tag outside
+# debian/ and .forgejo/ is a property worth more than tidying a file this
+# package never reads - see debian/README.source for the command that checks
+# it.
+#
+# A NEW CVE IN THIS FILE IS A DECISION, NOT A LINE TO ADD. The reasoning above
+# is about reachability, not severity, so it holds for a critical finding as
+# readily as for these. What it does NOT cover is a finding anywhere else in
+# the tree, which is the tripwire this scan exists to be.
+vulnerabilities:
+  - id: CVE-2026-54591
+    paths:
+      - test/requirements.txt
+    statement: >-
+      asyncssh 2.17.0, path traversal in the SCP client. Test-only; see the
+      header. Fixed upstream in asyncssh 2.23.1.
+  - id: CVE-2026-45309
+    paths:
+      - test/requirements.txt
+    statement: >-
+      asyncssh 2.17.0, pre-authentication username path traversal. Test-only.
+      Fixed upstream in asyncssh 2.23.0.
+  - id: CVE-2026-54590
+    paths:
+      - test/requirements.txt
+    statement: >-
+      asyncssh 2.17.0. Test-only. Fixed upstream in asyncssh 2.23.1.
+  - id: CVE-2026-62949
+    paths:
+      - test/requirements.txt
+    statement: >-
+      asyncssh 2.17.0, denial of service via zero-sized SSH packets.
+      Test-only. Fixed upstream in asyncssh 2.24.0.
+  - id: CVE-2025-71176
+    paths:
+      - test/requirements.txt
+    statement: >-
+      pytest 8.3.2, insecure temporary directory. Test-only. Fixed upstream in
+      pytest 9.0.3.
