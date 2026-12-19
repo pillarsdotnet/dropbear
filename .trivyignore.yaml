@@ -44,6 +44,22 @@
 # package never reads - see debian/README.source for the command that checks
 # it.
 #
+# THE PATTERN IS "**/test/requirements.txt" AND THE STARS ARE LOAD-BEARING.
+# A run scans this tree twice: the workflow scans the checkout, where trivy
+# reports the path as "test/requirements.txt", and registry-upload scans a
+# staged copy made with `cp -a "$work/src" "$dir/stage/"`, where the same
+# finding is reported as "src/test/requirements.txt". A bare
+# "test/requirements.txt" matches only the first, which is how the build came
+# to succeed, install, and then fail at the last gate on findings the first
+# scan had already set aside. Measured against both shapes on 2026-12-19:
+#
+#   test/requirements.txt       staged exit 1   repo-root exit 0
+#   src/test/requirements.txt   staged exit 0   repo-root exit 1
+#   */test/requirements.txt     staged exit 0   repo-root exit 1
+#   **/test/requirements.txt    staged exit 0   repo-root exit 0
+#
+# Only the last matches both, so only the last is right.
+#
 # A NEW CVE IN THIS FILE IS A DECISION, NOT A LINE TO ADD. The reasoning above
 # is about reachability, not severity, so it holds for a critical finding as
 # readily as for these. What it does NOT cover is a finding anywhere else in
@@ -51,30 +67,30 @@
 vulnerabilities:
   - id: CVE-2026-54591
     paths:
-      - test/requirements.txt
+      - "**/test/requirements.txt"
     statement: >-
       asyncssh 2.17.0, path traversal in the SCP client. Test-only; see the
       header. Fixed upstream in asyncssh 2.23.1.
   - id: CVE-2026-45309
     paths:
-      - test/requirements.txt
+      - "**/test/requirements.txt"
     statement: >-
       asyncssh 2.17.0, pre-authentication username path traversal. Test-only.
       Fixed upstream in asyncssh 2.23.0.
   - id: CVE-2026-54590
     paths:
-      - test/requirements.txt
+      - "**/test/requirements.txt"
     statement: >-
       asyncssh 2.17.0. Test-only. Fixed upstream in asyncssh 2.23.1.
   - id: CVE-2026-62949
     paths:
-      - test/requirements.txt
+      - "**/test/requirements.txt"
     statement: >-
       asyncssh 2.17.0, denial of service via zero-sized SSH packets.
       Test-only. Fixed upstream in asyncssh 2.24.0.
   - id: CVE-2025-71176
     paths:
-      - test/requirements.txt
+      - "**/test/requirements.txt"
     statement: >-
       pytest 8.3.2, insecure temporary directory. Test-only. Fixed upstream in
       pytest 9.0.3.
