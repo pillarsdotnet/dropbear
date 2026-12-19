@@ -52,6 +52,15 @@ WANT_HASH=931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36
 # only working login key depends on, and the first anyone would know is an ssh
 # that no longer authenticates.
 WANT_RELEASE=99
+# THE HOST KEY HAS TO SURVIVE A SYSUPGRADE. Package/dropbear/conffiles is what
+# generates /lib/upgrade/keep.d/dropbear, and it names the three stock host
+# keys. The ML-DSA key is new, so nothing names it: measured 2026-12-19 on the
+# live router, `sysupgrade -l` listed the ecdsa, ed25519 and rsa keys and not
+# this one. A flash would destroy it, the daemon would generate a fresh one at
+# first boot, and every client that had connected before would refuse to log in
+# with REMOTE HOST IDENTIFICATION HAS CHANGED. The path has to match the one
+# patch 951 compiles in.
+WANT_CONFFILE=/etc/dropbear/dropbear_mldsa44-ed25519_host_key
 
 die() { printf 'error: %s\n' "$1" >&2; exit 1; }
 
@@ -108,9 +117,9 @@ undo() {
 git -C "$TREE" cherry-pick --no-commit "$OPENWRT_BUMP" >/dev/null 2>&1 || true
 mk="$TREE/package/network/services/dropbear/Makefile"
 [ -f "$mk" ] || { undo; die "the cherry-pick left no recipe behind"; }
-python3 - "$mk" "$WANT_VERSION" "$WANT_RELEASE" "$WANT_HASH" <<'PY'
+python3 - "$mk" "$WANT_VERSION" "$WANT_RELEASE" "$WANT_HASH" "$WANT_CONFFILE" <<'PY'
 import re, sys
-path, version, release, pkghash = sys.argv[1:5]
+path, version, release, pkghash, conffile = sys.argv[1:6]
 text = open(path).read()
 # Drop any conflict markers the cherry-pick left, keeping the incoming side:
 # the three values below are then written from scratch regardless.
@@ -134,13 +143,30 @@ text = ''.join(out)
 text = re.sub(r'^PKG_VERSION:=.*$', f'PKG_VERSION:={version}', text, count=1, flags=re.M)
 text = re.sub(r'^PKG_RELEASE:=.*$', f'PKG_RELEASE:={release}', text, count=1, flags=re.M)
 text = re.sub(r'^PKG_HASH:=.*$', f'PKG_HASH:={pkghash}', text, count=1, flags=re.M)
+# Add the ML-DSA host key to the conffiles list, which is what OpenWrt turns
+# into /lib/upgrade/keep.d/dropbear. Anchored on the block's own "endef" rather
+# than on a neighbouring path, so a future reordering of the list cannot make
+# this a silent no-op.
+if conffile not in text:
+    opened = False
+    out = []
+    for line in text.splitlines(keepends=True):
+        if line.startswith('define Package/dropbear/conffiles'):
+            opened = True
+        elif opened and line.startswith('endef'):
+            out.append(conffile + '\n')
+            opened = False
+        out.append(line)
+    text = ''.join(out)
 open(path, 'w').write(text)
 PY
 grep -q "^PKG_VERSION:=$WANT_VERSION\$" "$mk" || { undo; die "PKG_VERSION is not $WANT_VERSION"; }
 grep -q "^PKG_RELEASE:=$WANT_RELEASE\$" "$mk" || { undo; die "PKG_RELEASE is not $WANT_RELEASE"; }
 grep -q "^PKG_HASH:=$WANT_HASH\$" "$mk" || { undo; die "PKG_HASH is not $WANT_HASH"; }
 grep -q '^<<<<<<<\|^>>>>>>>' "$mk" && { undo; die "conflict markers left in the recipe"; }
+grep -qx "$WANT_CONFFILE" "$mk" || { undo; die "$WANT_CONFFILE is not in the recipe's conffiles"; }
 printf '  recipe:  %s-r%s, hash checked\n' "$WANT_VERSION" "$WANT_RELEASE"
+printf '  keep:    %s\n' "$WANT_CONFFILE"
 
 num=$FIRST_NUM
 for src in "${SRC_PATCHES[@]}"; do
@@ -159,7 +185,7 @@ fi
 git -C "$TREE" add package/network/services/dropbear
 git -C "$TREE" commit -q \
     -m "dropbear: $WANT_VERSION with ssh-mldsa44-ed25519 (mkj/dropbear#507)" \
-    -m "OpenWrt's own $OPENWRT_BUMP cherry-picked for the version and its patch refresh, PKG_RELEASE forced to $WANT_RELEASE, and the fork's two patches added as 950 and 951. Drop all of it when upstream merges." \
+    -m "OpenWrt's own $OPENWRT_BUMP cherry-picked for the version and its patch refresh, PKG_RELEASE forced to $WANT_RELEASE, the fork's two patches added as 950 and 951, and $WANT_CONFFILE added to the recipe's conffiles so a sysupgrade keeps the host key. Drop all of it when upstream merges." \
     || { undo; die "commit failed; tree reset to ${start_head:0:12}"; }
 
 printf '\napplied as %s. Now build only this package:\n' "$(git -C "$TREE" rev-parse --short HEAD)"
