@@ -41,7 +41,8 @@ first attempt here failed on `100-pubkey_path.patch`, which at `r38521` is
 written against 2026.94. So the script cherry-picks that commit rather than
 reproducing its work, forces `PKG_RELEASE`, and adds this fork's two patches
 as `950-mldsa44-ed25519-signatures.patch` and
-`951-mldsa44-host-key-filename.patch`, after `OpenWrt`'s highest at 901.
+`951-mldsa44-host-key-filename.patch`, after `OpenWrt`'s highest at 901, and
+adds the `ML-DSA` host key to the recipe's `conffiles`.
 
 All eight of `OpenWrt`'s patches apply to 2026.95 and these two apply on top
 of the result; `Makefile.in` is the only file any of them share. The recipe's
@@ -61,6 +62,38 @@ with underscores. Without the patch the init script writes
 `dropbear_mldsa44-ed25519_host_key`, the daemon looks for
 `dropbear_mldsa44_ed25519_host_key`, and the router presents no `ML-DSA` host
 key at all. Measured on the router on 2026-12-19.
+
+## Keeping the host key across a `sysupgrade`
+
+A flash destroys the overlay, so the host key survives only if something names
+it. Two things name it, and both were needed.
+
+`Package/dropbear/conffiles` in the recipe is what generates
+`/lib/upgrade/keep.d/dropbear`. It lists the three stock host keys and knew
+nothing about a fourth: measured on the live router on 2026-12-19,
+`sysupgrade -l` printed the `ecdsa`, `ed25519` and `rsa` keys and not the
+`ML-DSA` one. The apply script now adds that path to the list. Without it a
+flash destroys the key, the daemon generates a fresh one at first boot, and
+every client that has connected before refuses to log in with
+`REMOTE HOST IDENTIFICATION HAS CHANGED`.
+
+The recipe also reads `$(TOPDIR)/files/etc/dropbear/`, and it derives which
+filenames to look for from that same `conffiles` list:
+
+```make
+$(foreach f,$(filter /etc/dropbear/%,$(Package/dropbear/conffiles)),$(if $(wildcard $(TOPDIR)/files/$(f)),chmod 0600 $(TOPDIR)/files/$(f) || :; ))
+```
+
+So a key dropped there is baked into the image and chmodded 0600 — and the
+`ML-DSA` key only became eligible for that chmod once it was in `conffiles`.
+Baking it in is belt and braces over `keep.d`: the identity then survives a
+flash that loses the overlay entirely, including a recovery-image boot.
+
+**The keys themselves are not in this repository and must never be.** They are
+site data. `/files` is in `OpenWrt`'s own `.gitignore`, which is what makes the
+build tree a safe place to put them; this repository is public and is not. The
+apply script does not install them either, for the same reason — an operator
+who wants a stable host identity copies their own keys in.
 
 ## Before swapping it on the router
 
