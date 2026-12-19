@@ -18,12 +18,25 @@ scan:
 # Any finding fails the run. No severity floor, on purpose: the standing rule
 # for anything published out of this tree is zero findings, low ones included.
 #
-# A WORD ON WHAT A CLEAN RESULT MEANS HERE. This repository carries AirSane's
-# whole C++ source tree and not one dependency manifest - no package.json, no
-# requirements.txt, no lockfile of any kind (checked 2026-11-29). Everything
-# it links comes from the distribution: sane, jpeg, png, avahi-client,
-# usb-1.0. So trivy finds nothing to read rather than reads something and
-# finds nothing, and this scan is a TRIPWIRE for the day upstream vendors a
-# dependency, not evidence about today's code. Do not read a green run as
-# "the dependencies were checked".
+# A WORD ON WHAT A CLEAN RESULT MEANS HERE, and it is not what it means next
+# door. AirSane's repository carries no dependency manifest at all, so a green
+# run there means trivy found nothing to read. This tree HAS one -
+# test/requirements.txt, upstream's developer test environment - and on
+# 2026-12-19 it carried five findings, one of them HIGH, which failed the
+# first run of this workflow. They are ignored by path and by id, with the
+# reachability argument written out in .trivyignore.yaml. So a green run here
+# means something was read and then set aside for a stated reason, and the
+# scan is still a tripwire for anything that appears elsewhere in the tree.
+#
+# The vendored C is read by nothing: libtomcrypt/ and libtommath/ ship in
+# upstream's tarball, and the carried patch adds a 636 KB libcrux ML-DSA
+# extraction. Trivy has no manifest for any of it. That code is watched by
+# tracking mkj/dropbear#507 instead, not by this scan.
 exit-code: 1
+
+# TRIVY DOES NOT FIND THIS BY ITSELF. The default is ".trivyignore", and a
+# .trivyignore.yaml sitting next to it is simply not read - measured on
+# 2026-12-19: identical scans, exit 1 without this line and exit 0 with it.
+# Naming it here rather than in the workflow keeps a bare `trivy fs .` by hand
+# honest about the same exclusions CI applies.
+ignorefile: .trivyignore.yaml
