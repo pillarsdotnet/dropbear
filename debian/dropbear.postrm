@@ -1,12 +1,15 @@
 #! /bin/sh
 set -e
 
-test "$1" = 'purge' || exit 0
-if test -e /etc/dropbear; then
-  rm -f /etc/dropbear/dropbear_rsa_host_key
-  rm -f /etc/dropbear/dropbear_dss_host_key
-  rmdir --ignore-fail-on-non-empty /etc/dropbear
+if [ "$1" = "purge" ]; then
+    if [ -d "/etc/dropbear" ]; then
+        rm -rf /etc/dropbear/supervise /etc/dropbear/log/supervise
+        rm -f /etc/dropbear/dropbear_rsa_host_key
+        rm -f /etc/dropbear/dropbear_dss_host_key
+        rm -f /etc/dropbear/dropbear_ecdsa_host_key
+        rm -f /etc/dropbear/dropbear_ed25519_host_key
+    fi
 fi
-update-rc.d dropbear remove >/dev/null
-rm -f /etc/default/dropbear
-rm -rf /etc/dropbear/supervise /etc/dropbear/log/supervise
+
+#DEBHELPER#
+exit 0

@@ -1,0 +1,5 @@
+very-long-line-length-in-source-file * > 512 [libtomcrypt/notes/lrw_tv.txt:*]
+very-long-line-length-in-source-file * > 512 [libtomcrypt/notes/rsa-testvectors/oaep-vect.c:*]
+very-long-line-length-in-source-file * > 512 [libtomcrypt/notes/rsa-testvectors/pkcs1v15crypt-vectors.c:*]
+very-long-line-length-in-source-file * > 512 [libtomcrypt/notes/rsa-testvectors/pkcs1v15sign-vectors.c:*]
+very-long-line-length-in-source-file * > 512 [libtomcrypt/notes/rsa-testvectors/pss-vect.c:*]

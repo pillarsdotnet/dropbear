@@ -1,0 +1,72 @@
+Where this package's three inputs came from
+===========================================
+
+This tree is not upstream's and not Debian's. It is three things, and each can
+be verified independently.
+
+1. UPSTREAM SOURCE: mkj/dropbear at the DROPBEAR_2026.95 tag, commit
+   c83774d6d8271172def0d430af521b4605133e0d. That tag is pushed to this
+   repository, and everything added here sits outside upstream's own files, so
+   this says so and should print nothing:
+
+     git diff DROPBEAR_2026.95 -- . \
+       ':!debian' ':!.forgejo' ':!.github/CODEOWNERS' \
+       ':!trivy.yaml' ':!.pre-commit-config.yaml'
+
+   Those five paths are the whole of what was added. Upstream's own .github
+   workflows are left alone deliberately: pushed to the GitHub mirror they
+   build and test this fork with upstream's own CI, for free.
+
+   Upstream also ships a debian/ directory of its own. It was deleted. See
+   point 2.
+
+2. PACKAGING: Ubuntu's dropbear 2026.94-1ubuntu1, taken with `apt-get source`
+   and dropped in whole. The archive's carries the initramfs integration, the
+   dropbear-bin/dropbear/dropbear-initramfs split and localoptions.h, and this
+   package is meant to be a drop-in upgrade of the archive's, so it has to
+   build the same three binaries the same way.
+
+   Two files from it were removed because they describe infrastructure this
+   package does not use and would mislead whoever reads them next:
+   debian/gbp.conf (git-buildpackage branch layout) and debian/salsa-ci.yml
+   (Debian's GitLab CI). debian/watch, debian/upstream/ and debian/tests are
+   kept and still work.
+
+3. THE PATCH: debian/patches/mldsa44-ed25519-signatures.patch, which is
+   mkj/dropbear#507 at head f16953ea541feab90ef3f38c2d30f99fb8a460ba, taken
+   against its own merge base and applied here. Its DEP-3 header carries the
+   pull request and issue URLs.
+
+   To check it against upstream rather than trusting this copy:
+
+     git fetch https://github.com/mkj/dropbear pull/507/head:pr507
+     git diff $(git merge-base upstream/main pr507)...pr507 -- . ':!.github'
+
+   That is byte-for-byte the patch body below its header. The .github
+   exclusion is deliberate: the pull request edits upstream's own CI workflow,
+   which has nothing to do with building a package, and including it was the
+   only thing that made the patch conflict on 2026.94.
+
+DROPPING THE PATCH. When upstream merges it, delete the file and its line in
+debian/patches/series and nothing else needs to change: the build option it
+adds, DROPBEAR_MLDSA44_ED25519, is on by default in default_options.h, and no
+packaging file refers to it. If upstream takes #509 instead - the competing
+implementation, which also adds ML-DSA-87 and P-384 - the patch is replaced
+rather than dropped, and the acceptance test below is what says whether the
+replacement works.
+
+ACCEPTANCE TEST, which is the point of the whole package:
+
+  dropbearkey -t mldsa44-ed25519 -f /tmp/hk
+  dropbear -r /tmp/hk -p 127.0.0.1:22222 -E -F &
+  ssh -v -F /dev/null -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+      -i ~/.ssh/id_pillarsdotnet -p 22222 127.0.0.1 true
+
+Two lines in that output are the result, and they are different claims:
+
+  debug1: kex: host key algorithm: ssh-mldsa44-ed25519   <- it can PRESENT one
+  debug1: Server accepts key: ... MLDSA44-ED25519        <- it can VERIFY one
+
+The second is the one this package exists for. A build that produces the first
+and not the second has half the feature and would still leave the router
+needing an Ed25519 key for logins.
