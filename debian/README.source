@@ -58,8 +58,20 @@ be verified independently.
    which has nothing to do with building a package, and including it was the
    only thing that made the patch conflict on 2026.94.
 
-DROPPING THE PATCH. When upstream merges it, delete the file and its line in
-debian/patches/series and nothing else needs to change: the build option it
+4. THE FILENAME FIX: debian/patches/mldsa44-host-key-filename.patch, which
+   is this package's own, not upstream's. #507 names the key type
+   "mldsa44-ed25519" but the host key file dropbear_mldsa44_ed25519_host_key,
+   so anything deriving the filename from the type name - OpenWrt's init
+   script does - writes a key the daemon will not read. Measured on the
+   router on 2026-12-19: every start logged "Failed loading
+   /etc/dropbear/dropbear_mldsa44_ed25519_host_key" and the host offered only
+   ssh-ed25519, ecdsa-sha2-nistp256 and rsa-sha2-256. Verifying a client key
+   is unaffected; only presenting a host key of that type is. Every other
+   type in dropbear is named for the exact string dropbearkey -t accepts, so
+   the filename is what changes. Report it on the pull request.
+
+DROPPING THE PATCHES. When upstream merges #507, delete both files and their
+lines in debian/patches/series and nothing else needs to change: the build option it
 adds, DROPBEAR_MLDSA44_ED25519, is on by default in default_options.h, and no
 packaging file refers to it. If upstream takes #509 instead - the competing
 implementation, which also adds ML-DSA-87 and P-384 - the patch is replaced

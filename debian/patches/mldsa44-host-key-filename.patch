@@ -1,0 +1,41 @@
+Description: name the ML-DSA host key file after its key type
+ Every other host key file in dropbear is named for the exact string that
+ "dropbearkey -t" accepts: type "rsa" gives dropbear_rsa_host_key, type
+ "ed25519" gives dropbear_ed25519_host_key. mkj/dropbear#507 breaks that for
+ the one type it adds, calling the type "mldsa44-ed25519" and the file
+ dropbear_mldsa44_ed25519_host_key.
+ .
+ Anything that derives the filename from the type name therefore writes a key
+ the daemon will not read. OpenWrt's init script does exactly that - it parses
+ "dropbearkey -h" for the supported types and generates
+ /etc/dropbear/dropbear_${ktype}_host_key for each - so on a router carrying
+ this patch every start logs
+ .
+   authpriv.warn dropbear[9089]: Failed loading /etc/dropbear/dropbear_mldsa44_ed25519_host_key
+ .
+ while dropbear_mldsa44-ed25519_host_key sits unread beside it, and the host
+ offers only ssh-ed25519, ecdsa-sha2-nistp256 and rsa-sha2-256. Measured on
+ the router on 2026-12-19. Verifying a client's ssh-mldsa44-ed25519 key is
+ unaffected; only presenting a host key of that type is.
+ .
+ Changing the filename rather than the type name is the smaller change and the
+ one that matches upstream's convention. Report it on the pull request; this
+ patch goes away with the rest of the fork once #507 is merged with it fixed.
+Author: Robert August Vincent II (Bob) <pillarsdotnet@gmail.com>
+Origin: other
+Bug: https://github.com/mkj/dropbear/issues/481
+Forwarded: no
+Applied-Upstream: no
+Last-Update: 2026-12-19
+---
+--- a/src/default_options.h
++++ b/src/default_options.h
+@@ -27,7 +27,7 @@
+ #define RSA_PRIV_FILENAME "/etc/dropbear/dropbear_rsa_host_key"
+ #define ECDSA_PRIV_FILENAME "/etc/dropbear/dropbear_ecdsa_host_key"
+ #define ED25519_PRIV_FILENAME "/etc/dropbear/dropbear_ed25519_host_key"
+-#define MLDSA44_ED25519_PRIV_FILENAME "/etc/dropbear/dropbear_mldsa44_ed25519_host_key"
++#define MLDSA44_ED25519_PRIV_FILENAME "/etc/dropbear/dropbear_mldsa44-ed25519_host_key"
+ 
+ /* Set NON_INETD_MODE if you require daemon functionality (ie Dropbear listens
+  * on chosen ports and keeps accepting connections. This is the default.
