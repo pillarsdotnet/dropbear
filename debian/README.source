@@ -5,17 +5,28 @@ This tree is not upstream's and not Debian's. It is three things, and each can
 be verified independently.
 
 1. UPSTREAM SOURCE: mkj/dropbear at the DROPBEAR_2026.95 tag, commit
-   c83774d6d8271172def0d430af521b4605133e0d. That tag is pushed to this
-   repository, and everything added here sits outside upstream's own files, so
-   this says so and should print nothing:
+   c83774d6d8271172def0d430af521b4605133e0d. Everything added here sits
+   outside upstream's own files, so this says so and should print nothing:
 
-     git diff DROPBEAR_2026.95 -- . \
+     git fetch https://github.com/mkj/dropbear c83774d6
+     git diff c83774d6 -- . \
        ':!debian' ':!.forgejo' ':!.github/CODEOWNERS' \
        ':!trivy.yaml' ':!.pre-commit-config.yaml'
 
    Those five paths are the whole of what was added. Upstream's own .github
    workflows are left alone deliberately: pushed to the GitHub mirror they
    build and test this fork with upstream's own CI, for free.
+
+   UPSTREAM'S TAGS ARE DELIBERATELY NOT PUSHED TO THE FORGE, and the commit
+   above is named by sha for that reason. Forgejo falls back to
+   .github/workflows when a commit has no .forgejo/workflows, and every
+   upstream commit is such a commit, so pushing DROPBEAR_2026.94 and
+   DROPBEAR_2026.95 on 2026-12-18 ran upstream's GitHub matrix here: 29 jobs
+   across five runs, every one of them failing, since they ask for
+   ubuntu-22.04 and macos-14 runners this instance does not have. Their job
+   names embed whole #define blocks, newlines and all, up to 259 characters,
+   which stretched the estate's own task list until its right-hand columns
+   were off the screen. Fetch the tags from upstream when you want them.
 
    Upstream also ships a debian/ directory of its own. It was deleted. See
    point 2.
