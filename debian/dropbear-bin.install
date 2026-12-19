@@ -1,0 +1,4 @@
+usr/bin/dbclient /usr/bin
+usr/bin/dropbearconvert /usr/bin
+usr/bin/dropbearkey /usr/bin
+usr/sbin/dropbear /usr/sbin

@@ -1,0 +1,5 @@
+debian/initramfs/conf-hooks.d/dropbear usr/share/initramfs-tools/conf-hooks.d
+debian/initramfs/hooks/dropbear usr/share/initramfs-tools/hooks
+debian/initramfs/scripts/dropbear.conf etc/dropbear/initramfs
+debian/initramfs/scripts/init-bottom/dropbear usr/share/initramfs-tools/scripts/init-bottom
+debian/initramfs/scripts/init-premount/dropbear usr/share/initramfs-tools/scripts/init-premount

@@ -1,0 +1,41 @@
+#!/bin/sh
+
+set -ue
+PATH="/usr/bin:/bin"
+export PATH
+
+DBCLIENT=/usr/bin/dbclient
+DROPBEAR=/usr/sbin/dropbear
+DROPBEARCONVERT=/usr/bin/dropbearconvert
+DROPBEARKEY=/usr/bin/dropbearkey
+
+if [ ! -d "${AUTOPKGTEST_TMP-}" ]; then
+    echo "ERROR: Not run by autopkgtest(1)?" >&2
+    exit 1
+fi
+
+cd ./test
+
+if [ -d ~/.ssh ]; then
+    chmod -c 0700 ~/.ssh
+else
+    mkdir -vm0700 ~/.ssh
+fi
+install -m0600 /dev/null ~/.ssh/authorized_keys
+rm -vf ~/.ssh/id_dropbear ~/.ssh/id_dropbear_*
+
+# setup as in .github/workflows/build.yml
+$DROPBEARKEY -t ecdsa -f ~/.ssh/id_dropbear | grep ^ecdsa >>~/.ssh/authorized_keys
+$DROPBEARCONVERT dropbear openssh ~/.ssh/id_dropbear ~/.ssh/id_ecdsa
+$DROPBEARKEY -t ecdsa -f ~/.ssh/id_dropbear_key2 | grep ^ecdsa | sed 's/[^ ]*$/key2 extra/' >>~/.ssh/authorized_keys
+$DROPBEARKEY -t ecdsa -f ~/.ssh/id_dropbear_key3 | grep ^ecdsa | sed 's/[^ ]*$/key3%char/' >>~/.ssh/authorized_keys
+$DROPBEARKEY -t ecdsa -f ~/.ssh/id_dropbear_key4 | grep ^ecdsa | sed 's/[^ ]*$/key4,char/' >>~/.ssh/authorized_keys
+
+export DBTEST_IN_ACTION=true
+
+# from test/Makefile.in
+SSH_HOST_KEY="$AUTOPKGTEST_TMP/ssh_host_key"
+$DROPBEARKEY -t ecdsa -f "$SSH_HOST_KEY"
+pytest-3 --hostkey="$SSH_HOST_KEY" --dbclient="$DBCLIENT" --dropbear="$DROPBEAR" \
+    --dropbearconvert="$DROPBEARCONVERT" --dropbearkey="$DROPBEARKEY" \
+    .

@@ -1,20 +1,70 @@
 Source: dropbear
 Section: net
-Priority: optional
-Maintainer: Gerrit Pape <pape@smarden.org>
-Build-Depends: libz-dev
-Standards-Version: 3.7.3.0
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+XSBC-Original-Maintainer: Guilhem Moulin <guilhem@debian.org>
+Build-Depends: debhelper,
+               debhelper-compat (= 13),
+               libcrypt-dev,
+               libtomcrypt-dev (>= 1.18.2~),
+               libtommath-dev (>= 1.2.0~),
+               libz-dev
+Standards-Version: 4.7.4
+Homepage: https://matt.ucc.asn.au/dropbear/dropbear.html
+Vcs-Git: https://salsa.debian.org/debian/dropbear.git -b debian/latest
+Vcs-Browser: https://salsa.debian.org/debian/dropbear
 
-Package: dropbear
+Package: dropbear-bin
 Architecture: any
-Depends: ${shlibs:Depends}
-Suggests: openssh-client, runit
-Description: lightweight SSH2 server and client
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Suggests: openssh-client
+Breaks: dropbear (<< 2015.68-1)
+Replaces: dropbear (<< 2015.68-1)
+Provides: ssh-server
+Multi-Arch: foreign
+Description: lightweight SSH2 server and client - command line tools
  dropbear is a SSH 2 server and client designed to be small enough to
  be used in small memory environments, while still being functional and
  secure enough for general use.
  .
  It implements most required features of the SSH 2 protocol, and other
- features such as X11 and authentication agent forwarding.
+ features such as authentication agent forwarding.
  .
- See http://matt.ucc.asn.au/dropbear/dropbear.html
+ This package provides dropbear(8), dbclient(1), dropbearkey(1) and
+ dropbearconvert(1).
+
+Package: dropbear
+Architecture: all
+Pre-Depends: ${misc:Pre-Depends}
+Depends: dropbear-bin (>= ${source:Version}), ${misc:Depends}
+Suggests: dropbear-initramfs, runit, sysvinit-utils (>= 3.05-4~)
+Multi-Arch: foreign
+Description: lightweight SSH2 server and client - startup scripts
+ dropbear is a SSH 2 server and client designed to be small enough to
+ be used in small memory environments, while still being functional and
+ secure enough for general use.
+ .
+ It implements most required features of the SSH 2 protocol, and other
+ features such as authentication agent forwarding.
+ .
+ This package provides startup scripts for the service manager.
+
+Package: dropbear-initramfs
+Architecture: all
+Depends: busybox,
+         dropbear-bin (>= ${source:Version}),
+         initramfs-tools (>= 0.94),
+         udev,
+         ${misc:Depends}
+Recommends: cryptsetup-initramfs
+Breaks: dropbear (<< 2015.68-1)
+Replaces: dropbear (<< 2015.68-1)
+Multi-Arch: foreign
+Description: lightweight SSH2 server and client - initramfs integration
+ dropbear is a SSH 2 server and client designed to be small enough to
+ be used in small memory environments, while still being functional and
+ secure enough for general use.
+ .
+ It implements most required features of the SSH 2 protocol, and other
+ features such as authentication agent forwarding.
+ .
+ This package provides initramfs integration.
