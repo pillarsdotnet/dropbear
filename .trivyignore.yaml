@@ -15,10 +15,27 @@
 #    binaries and the initramfs hooks.
 #  - Even autopkgtest does not. debian/tests/control's upstream-tests depends
 #    on python3-asyncssh, python3-psutil and python3-pytest - Ubuntu's own
-#    packages, which Ubuntu's security team maintains - and not on these pins.
+#    packages - and not on these pins.
 #
 # So the file is read by a developer running upstream's suite in a virtualenv
 # and by nothing else here.
+#
+# "UBUNTU'S PACKAGES" IS NOT THE SAME AS "FIXED", and it would have been easy
+# to write that it was. Checked on 2026-12-19: stonking ships python3-pytest
+# 9.1.1-1, which is past the 9.0.3 that fixes CVE-2025-71176, but
+# python3-asyncssh 2.23.0-1ubuntu0.1, whose changelog carries exactly one
+# security patch - CVE-2026-77473, an SFTP path traversal not in this list.
+# So three of the four asyncssh findings are open in the archive package as
+# well: CVE-2026-54591 and CVE-2026-54590 want 2.23.1 and CVE-2026-62949
+# wants 2.24.0.
+#
+# That does not change the answer, but it changes the argument, so it is
+# written down rather than left as an impression. What makes those three
+# unreachable is the shape of the test, not the version: asyncssh is the
+# CLIENT driving a dropbear the test itself started on localhost. The SCP
+# traversal needs a malicious server, the username traversal is a finding
+# about an asyncssh server, and the zero-packet denial of service needs a
+# hostile peer. The harness supplies both ends.
 #
 # THE REAL FIX IS UPSTREAM'S, and it is to bump the pins: every one of these
 # has a fixed version available. Carrying that bump here was considered and
