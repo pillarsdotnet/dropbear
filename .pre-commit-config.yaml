@@ -56,7 +56,7 @@ repos:
         # environment they are sourced into. Disabling them one by one would
         # mean editing Ubuntu's packaging to quiet a check that should not
         # have been looking.
-        files: ^\.forgejo/
+        files: ^(\.forgejo|openwrt)/
 
   - repo: https://github.com/rbubley/mirrors-prettier
     # Pinned by COMMIT, not by the tag v3.10.1, which is what that tag
