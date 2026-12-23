@@ -123,7 +123,8 @@ who wants a stable host identity copies their own keys in.
 
 ## Before swapping it on the router
 
-The serial console on `homelab` — `/dev/ttyUSB0` at 115200 — is the way back
+The serial console on the host wired to the router — `/dev/ttyUSB0` at
+115200 — is the way back
 in if this locks `ssh` out, and it was proved to reach a root prompt on
 2026-12-19 rather than assumed. Keep the previous `.apk` and keep an
 `Ed25519` key in `authorized_keys` until a login with the `ML-DSA` key has
